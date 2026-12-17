@@ -14,6 +14,13 @@ updates:
     groups:
       cargo:
         update-types: [minor, patch]
+    ignore:
+      # explorer-core passes curve25519-dalek's points and scalars to
+      # monero-oxide's dalek-ff-group, which pins >=4.0, <4.2. A major bump
+      # here gives two copies of the crate whose types do not unify, so it
+      # moves only when the monero-oxide revision does.
+      - dependency-name: curve25519-dalek
+        update-types: [version-update:semver-major]
 
   # The workflow's actions are pinned by commit; Dependabot moves the pin and
   # the version comment beside it together.
