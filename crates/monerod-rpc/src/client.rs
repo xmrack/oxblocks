@@ -537,6 +537,11 @@ fn connector(_pinned: Option<[u8; 32]>) -> Result<Connector, RpcError> {
 #[cfg(feature = "tls")]
 fn pinned_config(sha256: [u8; 32]) -> Result<rustls::ClientConfig, RpcError> {
     use std::sync::Arc;
+    // Deprecated in rustls 0.23.48 because ring has no post-quantum key
+    // exchange. The alternative, aws-lc-rs, is a large C build this crate
+    // keeps out of the tree, and hyper-rustls's `with_webpki_roots` path above
+    // already uses this same provider through rustls's crate-feature default.
+    #[allow(deprecated, reason = "ring is the only TLS provider in the tree")]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let verifier = Arc::new(Pinned {
         sha256,
@@ -627,6 +632,7 @@ mod tests {
         let other = CertificateDer::from(b"another".to_vec());
         let digest = ring::digest::digest(&ring::digest::SHA256, cert.as_ref());
         let pin: [u8; 32] = digest.as_ref().try_into().unwrap();
+        #[allow(deprecated, reason = "the provider `pinned_config` uses")]
         let pinned = Pinned {
             sha256: pin,
             algorithms: rustls::crypto::ring::default_provider().signature_verification_algorithms,
